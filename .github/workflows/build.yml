@@ -20,13 +20,15 @@ jobs:
       - name: Update KernelSU-Next to Latest Legacy
         run: |
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
-          KSU_URL="https://githubusercontent.com"
-          curl -LSs "$KSU_URL" | bash -s legacy
+          PROTO="https://"
+          KSU_PATH="https://githubusercontent.com"
+          curl -LSs "${PROTO}${KSU_PATH}" | bash -s legacy
 
       - name: Download Toolchain (Proton Clang)
         run: |
-          TC_URL="https://github.com"
-          git clone --depth=1 "$TC_URL" toolchain
+          PROTO="https://"
+          TC_PATH="https://github.com"
+          git clone --depth=1 "${PROTO}${TC_PATH}" toolchain
 
       - name: Build Kernel
         run: |
