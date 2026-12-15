@@ -15,7 +15,7 @@ jobs:
       - name: Install Build Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev lld llvm clang zip python3 gcc-9 g++-9
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev lld llvm clang zip python3 gcc-9 g++-9 gcc-aarch64-linux-gnu
 
       - name: Update KernelSU-Next to Latest Legacy
         run: |
@@ -33,18 +33,19 @@ jobs:
           G2="com/kdrag0n/proton-clang.git"
           git clone --depth=1 "https://${G1}.${G2}" toolchain
 
-      - name: Inspect and Run Official Build Script
+      - name: Build Kernel
         run: |
-          cat build_kernel.sh
           export PATH="$PWD/toolchain/bin:$PATH"
-          sed -i '2i export PATH="'"$PWD"'/toolchain/bin:$PATH"' build_kernel.sh
-          chmod +x build_kernel.sh
-          ./build_kernel.sh
+          export ARCH=arm64
+          export SUBARCH=arm64
+          export PLATFORM_VERSION=13
+          export ANDROID_MAJOR_VERSION=t
+          make O=out ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 exynos850-a12snsxx_defconfig
+          make -j$(nproc) O=out ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
 
       - name: Package AnyKernel3
         run: |
-          IMAGE=$(find out -name "Image" | head -n 1)
-          cp "$IMAGE" anykernel3/
+          cp out/arch/arm64/boot/Image anykernel3/
           cd anykernel3
           zip -r9 ../Project-Xed-A127F-Updated.zip * -x .git README.md *placeholder
 
