@@ -17,13 +17,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev lld llvm clang zip python3 gcc-9 g++-9
 
-      - name: Update KernelSU-Next to Latest Legacy
+      - name: Update KernelSU-Next & Inspect Hooks
         run: |
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
           D1="raw.githubusercontent"
           D2="com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh"
           curl -LSs "https://${D1}.${D2}" | bash -s legacy
-          echo "CONFIG_KSU_MANUAL_HOOK=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
+          echo "=== CHECK MAKEFILE ==="
+          cat KernelSU-Next/kernel/Makefile
+          echo "=== CHECK EXISTING HOOKS IN KERNEL ==="
+          grep -rn "ksu_" fs/ drivers/input/ 2>/dev/null | head -n 30
 
       - name: Download Toolchain (Proton Clang)
         run: |
