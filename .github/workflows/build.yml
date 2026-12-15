@@ -36,15 +36,11 @@ jobs:
       - name: Run Official Build Script
         run: |
           export PATH="$PWD/toolchain/bin:$PATH"
-          export CROSS_COMPILE="$PWD/toolchain/bin/aarch64-linux-gnu-"
-          export CROSS_COMPILE_ARM32="$PWD/toolchain/bin/arm-linux-gnueabi-"
-          export CC="$PWD/toolchain/bin/clang"
-          export CLANG_TRIPLE="aarch64-linux-gnu-"
-          export HOSTCC="gcc-9"
-          export HOSTCXX="g++-9"
-          export KCFLAGS="-Wno-gnu-variable-sized-type-not-at-end"
-          chmod +x build_kernel.sh
-          ./build_kernel.sh
+          export PLATFORM_VERSION=13
+          export ANDROID_MAJOR_VERSION=t
+          export ARCH=arm64
+          make ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 exynos850-a12snsxx_defconfig
+          make -j1 ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- KCFLAGS="-Wno-gnu-variable-sized-type-not-at-end" vdso_prepare
 
       - name: Package AnyKernel3
         run: |
