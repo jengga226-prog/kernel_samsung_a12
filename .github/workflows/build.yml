@@ -15,7 +15,7 @@ jobs:
       - name: Install Build Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev lld llvm clang zip python3
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev lld llvm clang zip python3 gcc-9 g++-9
 
       - name: Update KernelSU-Next to Latest Legacy
         run: |
@@ -37,8 +37,10 @@ jobs:
           export SUBARCH=arm64
           export PLATFORM_VERSION=12
           export ANDROID_MAJOR_VERSION=s
-          make O=out ARCH=arm64 HOSTCFLAGS="-fcommon" exynos850-a12snsxx_defconfig
-          make -j$(nproc) O=out ARCH=arm64 HOSTCFLAGS="-fcommon" CC=clang CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
+          make O=out ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 exynos850-a12snsxx_defconfig
+          ./scripts/config --file out/.config -d SYSTEM_TRUSTED_KEYS -d MODULE_SIG
+          make -j1 O=out ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 CC=clang CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- scripts
+          make -j$(nproc) O=out ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 CC=clang CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
 
       - name: Package AnyKernel3
         run: |
