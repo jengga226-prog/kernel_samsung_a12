@@ -33,19 +33,20 @@ jobs:
           G2="com/kdrag0n/proton-clang.git"
           git clone --depth=1 "https://${G1}.${G2}" toolchain
 
-      - name: Build Kernel
+      - name: Run Official Build Script
         run: |
+          grep -n -C 2 "CROSS_COMPILE" Makefile | head -n 25
           export PATH="$PWD/toolchain/bin:$PATH"
-          export ARCH=arm64
-          export SUBARCH=arm64
-          export PLATFORM_VERSION=13
-          export ANDROID_MAJOR_VERSION=t
-          make O=out ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 exynos850-a12snsxx_defconfig
-          make -j$(nproc) O=out ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
+          export CROSS_COMPILE="$PWD/toolchain/bin/aarch64-linux-gnu-"
+          export CC="$PWD/toolchain/bin/clang"
+          export CLANG_TRIPLE="aarch64-linux-gnu-"
+          chmod +x build_kernel.sh
+          ./build_kernel.sh
 
       - name: Package AnyKernel3
         run: |
-          cp out/arch/arm64/boot/Image anykernel3/
+          IMAGE=$(find out arch/arm64/boot -name "Image" 2>/dev/null | head -n 1)
+          cp "$IMAGE" anykernel3/
           cd anykernel3
           zip -r9 ../Project-Xed-A127F-Updated.zip * -x .git README.md *placeholder
 
