@@ -35,11 +35,11 @@ jobs:
 
       - name: Run Official Build Script
         run: |
-          grep -n -C 2 "CROSS_COMPILE" Makefile | head -n 25
           export PATH="$PWD/toolchain/bin:$PATH"
           export CROSS_COMPILE="$PWD/toolchain/bin/aarch64-linux-gnu-"
           export CC="$PWD/toolchain/bin/clang"
           export CLANG_TRIPLE="aarch64-linux-gnu-"
+          export KCFLAGS="-Wno-gnu-variable-sized-type-not-at-end"
           chmod +x build_kernel.sh
           ./build_kernel.sh
 
