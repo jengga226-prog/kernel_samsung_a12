@@ -1,0 +1,50 @@
+name: Build Samsung A12s Kernel
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout Kernel Source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install Build Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev lld llvm clang zip python3
+
+      - name: Update KernelSU-Next to Latest Legacy
+        run: |
+          rm -rf KernelSU KernelSU-Next drivers/kernelsu
+          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
+
+      - name: Download Toolchain (Proton Clang)
+        run: |
+          git clone --depth=1 https://github.com toolchain
+
+      - name: Build Kernel
+        run: |
+          export PATH="$PWD/toolchain/bin:$PATH"
+          export ARCH=arm64
+          export SUBARCH=arm64
+          # Cek nama defconfig di arch/arm64/configs/ jika berbeda
+          DEFCONFIG=$(ls arch/arm64/configs/*a12* 2>/dev/null | head -n 1 | xargs -n 1 basename)
+          echo "Using defconfig: $DEFCONFIG"
+          make O=out ARCH=arm64 $DEFCONFIG
+          make -j$(nproc) O=out ARCH=arm64 CC=clang CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-
+
+      - name: Package AnyKernel3
+        run: |
+          cp out/arch/arm64/boot/Image anykernel3/
+          cd anykernel3
+          zip -r9 ../Project-Xed-A127F-Updated.zip * -x .git README.md *placeholder
+
+      - name: Upload Flashable Zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-Xed-A127F-Updated
+          path: Project-Xed-A127F-Updated.zip
