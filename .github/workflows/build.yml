@@ -20,7 +20,7 @@ jobs:
       - name: Update KernelSU-Next to Latest Legacy
         run: |
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
-          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
+          curl -LSs "https://githubusercontent.com" | bash -s legacy
 
       - name: Download Toolchain (Proton Clang)
         run: |
@@ -31,7 +31,6 @@ jobs:
           export PATH="$PWD/toolchain/bin:$PATH"
           export ARCH=arm64
           export SUBARCH=arm64
-          # Cek nama defconfig di arch/arm64/configs/ jika berbeda
           DEFCONFIG=$(ls arch/arm64/configs/*a12* 2>/dev/null | head -n 1 | xargs -n 1 basename)
           echo "Using defconfig: $DEFCONFIG"
           make O=out ARCH=arm64 $DEFCONFIG
