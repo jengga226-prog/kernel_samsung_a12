@@ -35,7 +35,9 @@ jobs:
 
       - name: Inspect and Run Official Build Script
         run: |
-          sed -i 's|.*clang.*|export PATH="$PWD/toolchain/bin:$PATH"|g' build_kernel.sh
+          cat build_kernel.sh
+          export PATH="$PWD/toolchain/bin:$PATH"
+          sed -i '2i export PATH="'"$PWD"'/toolchain/bin:$PATH"' build_kernel.sh
           chmod +x build_kernel.sh
           ./build_kernel.sh
 
