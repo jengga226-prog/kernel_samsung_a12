@@ -23,6 +23,7 @@ jobs:
           D1="raw.githubusercontent"
           D2="com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh"
           curl -LSs "https://${D1}.${D2}" | bash -s legacy
+          echo "CONFIG_KSU_MANUAL_HOOK=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
 
       - name: Download Toolchain (Proton Clang)
         run: |
@@ -32,7 +33,6 @@ jobs:
 
       - name: Inspect and Run Official Build Script
         run: |
-          cat build_kernel.sh
           sed -i 's|.*clang.*|export PATH="$PWD/toolchain/bin:$PATH"|g' build_kernel.sh
           chmod +x build_kernel.sh
           ./build_kernel.sh
