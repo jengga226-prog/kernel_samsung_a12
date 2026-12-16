@@ -17,7 +17,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev lld llvm clang zip python3 gcc-9 g++-9
 
-      - name: Setup KernelSU-Next v3.x Manual Hook & Safe Permissive Cmdline
+      - name: Setup KernelSU-Next v3.x Manual Hook (API 5)
         run: |
           git checkout -- fs/ drivers/input/ security/
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
@@ -26,18 +26,14 @@ jobs:
           curl -LSs "https://${D1}.${D2}" | bash -s legacy
           sed -i '1i #define strscpy_pad __strscpy_pad' KernelSU-Next/kernel/compat/kernel_compat.h
           
-          # Selaraskan versi API manager dengan APK publik v3.4.2 (5)
-          find KernelSU-Next/kernel -type f \( -name "Makefile" -o -name "Kbuild" -o -name "*.h" \) -exec sed -i 's/API_VERSION := 6/API_VERSION := 5/g; s/KSU_API_VERSION := 6/KSU_API_VERSION := 5/g; s/KSU_VERSION_API := 6/KSU_VERSION_API := 5/g; s/#define KSU_API_VERSION 6/#define KSU_API_VERSION 5/g; s/#define KSU_VERSION_API 6/#define KSU_VERSION_API 5/g' {} +
+          # Ubah versi API manager dari 6 ke 5 agar cocok dengan APK publik v3.4.2
+          find KernelSU-Next/kernel -type f \( -name "Makefile" -o -name "Kbuild" -o -name "*.h" \) -exec sed -i 's/\b6\b/5/g' {} +
 
           # Terapkan patch manual hook v3.x resmi
           P1="com/JackA1ltman/NonGKI_Kernel_Build_2nd/mainline/Patches/syscall_hook_patches.sh"
           curl -LSs "https://${D1}.${P1}" -o syscall_hook_patches.sh
           chmod +x syscall_hook_patches.sh
           ./syscall_hook_patches.sh
-
-          # Tambahkan parameter SELinux Permissive via CMDLINE (IMEI & sinyal GSI normal)
-          sed -i 's/CONFIG_CMDLINE="\(.*\)"/CONFIG_CMDLINE="\1 androidboot.selinux=permissive"/g' arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "CONFIG_CMDLINE_EXTEND=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
 
           # Konfigurasi KernelSU-Next Manual Hook (Matikan Kprobes & SUSFS lama)
           sed -i 's/CONFIG_KSU_SUSFS=y/# CONFIG_KSU_SUSFS is not set/g' arch/arm64/configs/exynos850-a12snsxx_defconfig
@@ -65,14 +61,22 @@ jobs:
           make ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 exynos850-a12snsxx_defconfig
           make -j$(nproc) ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- KCFLAGS="-Wno-error -fno-builtin-stpcpy"
 
-      - name: Package AnyKernel3
+      - name: Package AnyKernel3 (Auto Permissive Init Script)
         run: |
           cp arch/arm64/boot/Image anykernel3/Image
+          mkdir -p anykernel3/ramdisk
+          cat << 'EOF' > anykernel3/ramdisk/init.permissive.rc
+          on boot
+              write /sys/fs/selinux/enforce 0
+              restart cbd
+              restart ril-daemon
+          EOF
+          sed -i '/write_boot;/i insert_line init.rc "import /init.permissive.rc" after "import /init.environ.rc" "import /init.permissive.rc";' anykernel3/anykernel.sh
           cd anykernel3
-          zip -r9 ../Project-Xed-A127F-KSUNext-v3.4.2-Final.zip * -x .git README.md *placeholder
+          zip -r9 ../Project-Xed-A127F-KSUNext-v3.4.2-Complete.zip * -x .git README.md *placeholder
 
       - name: Upload Flashable Zip
         uses: actions/upload-artifact@v4
         with:
-          name: Project-Xed-A127F-KSUNext-v3.4.2-Final
-          path: Project-Xed-A127F-KSUNext-v3.4.2-Final.zip
+          name: Project-Xed-A127F-KSUNext-v3.4.2-Complete
+          path: Project-Xed-A127F-KSUNext-v3.4.2-Complete.zip
