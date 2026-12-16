@@ -17,20 +17,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev lld llvm clang zip python3 gcc-9 g++-9
 
-      - name: Update KernelSU-Next to Latest Legacy (Kprobes Mode)
+      - name: Update KernelSU-Next & Apply Syscall Hook v1.6
         run: |
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
           D1="raw.githubusercontent"
           D2="com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh"
           curl -LSs "https://${D1}.${D2}" | bash -s legacy
           sed -i '1i #define strscpy_pad __strscpy_pad' KernelSU-Next/kernel/compat/kernel_compat.h
-          sed -i 's/extern int ksu_handle_vfs_read/static inline int ksu_handle_vfs_read/g' fs/read_write.c
-          sed -i 's/loff_t \*\*pos);/loff_t **pos) { return 0; }/g' fs/read_write.c
+          P1="com/JackA1ltman/NonGKI_Kernel_Build_2nd/mainline/Patches/syscall_hook_patches.sh"
+          curl -LSs "https://${D1}.${P1}" | bash
           sed -i 's/CONFIG_KSU_SUSFS=y/# CONFIG_KSU_SUSFS is not set/g' arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "CONFIG_KPROBES=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "CONFIG_HAVE_KPROBES=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "CONFIG_KPROBE_EVENTS=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "CONFIG_KSU_KPROBE_HOOK=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
+          echo "CONFIG_KSU=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
+          echo "CONFIG_KSU_MANUAL_HOOK=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
+          echo "# CONFIG_KPROBES is not set" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
+          echo "# CONFIG_KSU_KPROBE_HOOK is not set" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
 
       - name: Download Official Android Toolchain (LineageOS Clang + GCC 4.9)
         run: |
@@ -54,10 +54,10 @@ jobs:
           IMAGE=$(find out arch/arm64/boot -name "Image" 2>/dev/null | head -n 1)
           cp "$IMAGE" anykernel3/
           cd anykernel3
-          zip -r9 ../Project-Xed-A127F-KSUNext-Latest.zip * -x .git README.md *placeholder
+          zip -r9 ../Project-Xed-A127F-ManualHook-v3.zip * -x .git README.md *placeholder
 
       - name: Upload Flashable Zip
         uses: actions/upload-artifact@v4
         with:
-          name: Project-Xed-A127F-KSUNext-Latest
-          path: Project-Xed-A127F-KSUNext-Latest.zip
+          name: Project-Xed-A127F-ManualHook-v3
+          path: Project-Xed-A127F-ManualHook-v3.zip
