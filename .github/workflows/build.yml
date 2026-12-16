@@ -26,8 +26,9 @@ jobs:
           curl -LSs "https://${D1}.${D2}" | bash -s legacy
           sed -i '1i #define strscpy_pad __strscpy_pad' KernelSU-Next/kernel/compat/kernel_compat.h
           
-          # Ubah versi API manager dari 6 ke 5 agar cocok dengan APK publik v3.4.2
-          find KernelSU-Next/kernel -type f \( -name "Makefile" -o -name "Kbuild" -o -name "*.h" \) -exec sed -i 's/\b6\b/5/g' {} +
+          # Ubah HANYA versi API manager dari 6 ke 5 (presisi tanpa merusak kode lain)
+          sed -i 's/KSU_VERSION_API := 6/KSU_VERSION_API := 5/g; s/API_VERSION := 6/API_VERSION := 5/g' KernelSU-Next/kernel/Kbuild KernelSU-Next/kernel/Makefile 2>/dev/null || true
+          sed -i 's/#define KSU_VERSION_API 6/#define KSU_VERSION_API 5/g; s/#define KSU_API_VERSION 6/#define KSU_API_VERSION 5/g' KernelSU-Next/kernel/include/*.h 2>/dev/null || true
 
           # Terapkan patch manual hook v3.x resmi
           P1="com/JackA1ltman/NonGKI_Kernel_Build_2nd/mainline/Patches/syscall_hook_patches.sh"
@@ -61,22 +62,25 @@ jobs:
           make ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 exynos850-a12snsxx_defconfig
           make -j$(nproc) ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- KCFLAGS="-Wno-error -fno-builtin-stpcpy"
 
-      - name: Package AnyKernel3 (Auto Permissive Init Script)
+      - name: Package AnyKernel3 (With SELinux Permissive Ramdisk)
         run: |
           cp arch/arm64/boot/Image anykernel3/Image
           mkdir -p anykernel3/ramdisk
           cat << 'EOF' > anykernel3/ramdisk/init.permissive.rc
+          on late-fs
+              write /sys/fs/selinux/enforce 0
+
           on boot
               write /sys/fs/selinux/enforce 0
               restart cbd
               restart ril-daemon
           EOF
-          sed -i '/write_boot;/i insert_line init.rc "import /init.permissive.rc" after "import /init.environ.rc" "import /init.permissive.rc";' anykernel3/anykernel.sh
+          sed -i '/write_boot;/i append_file init.rc "import /init.permissive.rc" init.permissive;' anykernel3/anykernel.sh
           cd anykernel3
-          zip -r9 ../Project-Xed-A127F-KSUNext-v3.4.2-Complete.zip * -x .git README.md *placeholder
+          zip -r9 ../Project-Xed-A127F-KSUNext-v3.4.2-Working.zip * -x .git README.md *placeholder
 
       - name: Upload Flashable Zip
         uses: actions/upload-artifact@v4
         with:
-          name: Project-Xed-A127F-KSUNext-v3.4.2-Complete
-          path: Project-Xed-A127F-KSUNext-v3.4.2-Complete.zip
+          name: Project-Xed-A127F-KSUNext-v3.4.2-Working
+          path: Project-Xed-A127F-KSUNext-v3.4.2-Working.zip
