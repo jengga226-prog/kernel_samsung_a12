@@ -24,7 +24,6 @@ jobs:
           D1="raw.githubusercontent"
           D2="com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh"
           curl -LSs "https://${D1}.${D2}" | bash -s legacy
-          sed -i '1i #define strscpy_pad __strscpy_pad' KernelSU-Next/kernel/compat/kernel_compat.h || true
 
           # Ubah HANYA versi API manager dari 6 ke 5
           sed -i 's/KSU_VERSION_API := 6/KSU_VERSION_API := 5/g; s/API_VERSION := 6/API_VERSION := 5/g' KernelSU-Next/kernel/Makefile
