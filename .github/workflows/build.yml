@@ -1,4 +1,4 @@
-name: Build Samsung A12s Kernel
+name: Build Kernel Samsung Galaxy A12s (SM-A127F)
 
 on:
   workflow_dispatch:
@@ -15,9 +15,9 @@ jobs:
       - name: Install Build Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev lld llvm clang zip python3 gcc-9 g++-9
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev lld libxml2 python2 python3 unzip zip
 
-      - name: Setup KernelSU-Next v3.x Manual Hook (API 5)
+      - name: Setup KernelSU-Next v3.x Manual Hook (API 5) & SELinux Permissive
         run: |
           git checkout -- fs/ drivers/input/ security/
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
@@ -25,10 +25,10 @@ jobs:
           D2="com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh"
           curl -LSs "https://${D1}.${D2}" | bash -s legacy
           sed -i '1i #define strscpy_pad __strscpy_pad' KernelSU-Next/kernel/compat/kernel_compat.h
-          
-          # Ubah HANYA versi API manager dari 6 ke 5 (presisi tanpa merusak kode lain)
-          sed -i 's/KSU_VERSION_API := 6/KSU_VERSION_API := 5/g; s/API_VERSION := 6/API_VERSION := 5/g' KernelSU-Next/kernel/Kbuild KernelSU-Next/kernel/Makefile 2>/dev/null || true
-          sed -i 's/#define KSU_VERSION_API 6/#define KSU_VERSION_API 5/g; s/#define KSU_API_VERSION 6/#define KSU_API_VERSION 5/g' KernelSU-Next/kernel/include/*.h 2>/dev/null || true
+
+          # Ubah HANYA versi API manager dari 6 ke 5
+          sed -i 's/KSU_VERSION_API := 6/KSU_VERSION_API := 5/g; s/API_VERSION := 6/API_VERSION := 5/g' KernelSU-Next/kernel/Makefile
+          sed -i 's/#define KSU_VERSION_API 6/#define KSU_VERSION_API 5/g; s/#define KSU_API_VERSION 6/#define KSU_API_VERSION 5/g' KernelSU-Next/kernel/ksu.h
 
           # Terapkan patch manual hook v3.x resmi
           P1="com/JackA1ltman/NonGKI_Kernel_Build_2nd/mainline/Patches/syscall_hook_patches.sh"
@@ -36,22 +36,34 @@ jobs:
           chmod +x syscall_hook_patches.sh
           ./syscall_hook_patches.sh
 
-          # Konfigurasi KernelSU-Next Manual Hook (Matikan Kprobes & SUSFS lama)
-          sed -i 's/CONFIG_KSU_SUSFS=y/# CONFIG_KSU_SUSFS is not set/g' arch/arm64/configs/exynos850-a12snsxx_defconfig
-          sed -i 's/CONFIG_KPROBES=y/# CONFIG_KPROBES is not set/g' arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "CONFIG_KSU=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "CONFIG_KSU_MANUAL_HOOK=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "# CONFIG_KPROBES is not set" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "# CONFIG_KSU_KPROBES_HOOK is not set" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "# CONFIG_KSU_KPROBE_HOOK is not set" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
+          # Konfigurasi KernelSU-Next Manual Hook, SELinux Permissive & Anti-Bootloop GSI
+          DEFCONFIG="arch/arm64/configs/exynos850-a12snsxx_defconfig"
+          sed -i 's/CONFIG_KSU_SUSFS=y/# CONFIG_KSU_SUSFS is not set/g' $DEFCONFIG
+          sed -i 's/CONFIG_KPROBES=y/# CONFIG_KPROBES is not set/g' $DEFCONFIG
+          sed -i 's/CONFIG_ALWAYS_ENFORCE=y/# CONFIG_ALWAYS_ENFORCE is not set/g' $DEFCONFIG
+          sed -i 's/selinux_enforcing_boot = 1/selinux_enforcing_boot = 0/g' security/selinux/hooks.c || true
+
+          cat << 'EOF' >> $DEFCONFIG
+          CONFIG_KSU=y
+          CONFIG_KSU_MANUAL_HOOK=y
+          # CONFIG_KPROBES is not set
+          # CONFIG_KSU_KPROBES_HOOK is not set
+          # CONFIG_KSU_KPROBE_HOOK is not set
+          CONFIG_SECURITY_SELINUX_DEVELOP=y
+          # CONFIG_UH is not set
+          # CONFIG_RKP is not set
+          # CONFIG_KDP is not set
+          # CONFIG_PROCA is not set
+          # CONFIG_FIVE is not set
+          EOF
 
       - name: Download Official Android Toolchain (LineageOS Clang + GCC 4.9)
         run: |
           G1="github"
           G2="com/LineageOS"
-          git clone --depth=1 "https://${G1}.${G2}/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git" gcc64
-          git clone --depth=1 "https://${G1}.${G2}/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9.git" gcc32
-          git clone --depth=1 "https://${G1}.${G2}/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git" clang
+          git clone --depth=1 "https://${G1}.${G2}/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9" gcc64
+          git clone --depth=1 "https://${G1}.${G2}/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9" gcc32
+          git clone --depth=1 "https://${G1}.${G2}/android_prebuilts_clang_kernel_linux-x86_clang-r416183b" clang
 
       - name: Build Kernel
         run: |
@@ -60,22 +72,12 @@ jobs:
           export ANDROID_MAJOR_VERSION=t
           export ARCH=arm64
           make ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 exynos850-a12snsxx_defconfig
-          make -j$(nproc) ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- KCFLAGS="-Wno-error -fno-builtin-stpcpy"
+          make -j$(nproc) ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- Image
 
-      - name: Package AnyKernel3 (With SELinux Permissive Ramdisk)
+      - name: Package AnyKernel3
         run: |
           cp arch/arm64/boot/Image anykernel3/Image
-          mkdir -p anykernel3/ramdisk
-          cat << 'EOF' > anykernel3/ramdisk/init.permissive.rc
-          on late-fs
-              write /sys/fs/selinux/enforce 0
-
-          on boot
-              write /sys/fs/selinux/enforce 0
-              restart cbd
-              restart ril-daemon
-          EOF
-          sed -i '/write_boot;/i append_file init.rc "import /init.permissive.rc" init.permissive;' anykernel3/anykernel.sh
+          sed -i 's/do.devicecheck=1/do.devicecheck=0/g' anykernel3/anykernel.sh || true
           cd anykernel3
           zip -r9 ../Project-Xed-A127F-KSUNext-v3.4.2-Working.zip * -x .git README.md *placeholder
 
