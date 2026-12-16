@@ -30,12 +30,13 @@ jobs:
           echo "CONFIG_KPROBE_EVENTS=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
           echo "CONFIG_KSU_KPROBE_HOOK=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
 
-      - name: Download Official Android Toolchain (Clang r383902b + GCC 4.9)
+      - name: Download Official Android Toolchain (LineageOS Clang + GCC 4.9)
         run: |
           G1="github"
-          git clone --depth=1 "https://${G1}.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git" gcc64
-          git clone --depth=1 "https://${G1}.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9.git" gcc32
-          git clone --depth=1 "https://${G1}.com/Crave-AOSP/android_prebuilts_clang_host_linux-x86_clang-r383902b.git" clang
+          G2="com/LineageOS"
+          git clone --depth=1 "https://${G1}.${G2}/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git" gcc64
+          git clone --depth=1 "https://${G1}.${G2}/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9.git" gcc32
+          git clone --depth=1 "https://${G1}.${G2}/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git" clang
 
       - name: Build Kernel
         run: |
