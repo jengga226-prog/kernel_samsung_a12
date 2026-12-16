@@ -17,19 +17,26 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev lld llvm clang zip python3 gcc-9 g++-9
 
-      - name: Update KernelSU-Next & Apply Syscall Hook v1.6
+      - name: Clean Old Hooks & Apply KernelSU-Next v3.x Manual Hooks
         run: |
+          git checkout -- fs/ drivers/input/
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
           D1="raw.githubusercontent"
           D2="com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh"
           curl -LSs "https://${D1}.${D2}" | bash -s legacy
           sed -i '1i #define strscpy_pad __strscpy_pad' KernelSU-Next/kernel/compat/kernel_compat.h
+          
           P1="com/JackA1ltman/NonGKI_Kernel_Build_2nd/mainline/Patches/syscall_hook_patches.sh"
-          curl -LSs "https://${D1}.${P1}" | bash
+          curl -LSs "https://${D1}.${P1}" -o syscall_hook_patches.sh
+          chmod +x syscall_hook_patches.sh
+          ./syscall_hook_patches.sh
+
           sed -i 's/CONFIG_KSU_SUSFS=y/# CONFIG_KSU_SUSFS is not set/g' arch/arm64/configs/exynos850-a12snsxx_defconfig
+          sed -i 's/CONFIG_KPROBES=y/# CONFIG_KPROBES is not set/g' arch/arm64/configs/exynos850-a12snsxx_defconfig
           echo "CONFIG_KSU=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
           echo "CONFIG_KSU_MANUAL_HOOK=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
           echo "# CONFIG_KPROBES is not set" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
+          echo "# CONFIG_KSU_KPROBES_HOOK is not set" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
           echo "# CONFIG_KSU_KPROBE_HOOK is not set" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
 
       - name: Download Official Android Toolchain (LineageOS Clang + GCC 4.9)
@@ -49,15 +56,20 @@ jobs:
           make ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 exynos850-a12snsxx_defconfig
           make -j$(nproc) ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- KCFLAGS="-Wno-error -fno-builtin-stpcpy"
 
-      - name: Package AnyKernel3
+      - name: Package AnyKernel3 (Append DTB to Image)
         run: |
-          IMAGE=$(find out arch/arm64/boot -name "Image" 2>/dev/null | head -n 1)
-          cp "$IMAGE" anykernel3/
+          ls -lh arch/arm64/boot/
+          if [ -f arch/arm64/boot/dtb.img ]; then
+            cat arch/arm64/boot/Image arch/arm64/boot/dtb.img > anykernel3/Image
+          else
+            cp arch/arm64/boot/Image anykernel3/Image
+          fi
+          ls -lh anykernel3/Image
           cd anykernel3
-          zip -r9 ../Project-Xed-A127F-ManualHook-v3.zip * -x .git README.md *placeholder
+          zip -r9 ../Project-Xed-A127F-ManualHook-v3-FixedIMEI.zip * -x .git README.md *placeholder
 
       - name: Upload Flashable Zip
         uses: actions/upload-artifact@v4
         with:
-          name: Project-Xed-A127F-ManualHook-v3
-          path: Project-Xed-A127F-ManualHook-v3.zip
+          name: Project-Xed-A127F-ManualHook-v3-FixedIMEI
+          path: Project-Xed-A127F-ManualHook-v3-FixedIMEI.zip
