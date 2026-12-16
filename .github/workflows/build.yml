@@ -25,7 +25,8 @@ jobs:
           D2="com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh"
           curl -LSs "https://${D1}.${D2}" | bash -s legacy
 
-          # Ganti pemanggilan strscpy_pad menjadi __strscpy_pad di file sumber KernelSU-Next
+          # Perbaiki strscpy_pad di dalam kernel_compat.h & file .c KernelSU-Next
+          sed -i 's/return strscpy_pad(/return __strscpy_pad(/g' KernelSU-Next/kernel/compat/kernel_compat.h
           find KernelSU-Next/kernel -name "*.c" -exec sed -i 's/\bstrscpy_pad(/__strscpy_pad(/g' {} +
 
           # Ubah HANYA versi API manager dari 6 ke 5
@@ -77,7 +78,7 @@ jobs:
           export ANDROID_MAJOR_VERSION=t
           export ARCH=arm64
           make ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 exynos850-a12snsxx_defconfig
-          make -j$(nproc) ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- KCFLAGS="-Wno-void-pointer-to-enum-cast" Image
+          yes "" | make -j$(nproc) ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- KCFLAGS="-Wno-void-pointer-to-enum-cast" Image
 
       - name: Package AnyKernel3
         run: |
