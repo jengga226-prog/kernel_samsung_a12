@@ -19,14 +19,14 @@ jobs:
 
       - name: Setup KernelSU-Next v3.x Manual Hook (API 5) & SELinux Permissive
         run: |
-          git checkout -- fs/ drivers/input/ security/
+          git checkout -- fs/ drivers/input/ security/ mm/
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
           D1="raw.githubusercontent"
           D2="com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh"
           curl -LSs "https://${D1}.${D2}" | bash -s legacy
           sed -i '1i #define strscpy_pad __strscpy_pad' KernelSU-Next/kernel/compat/kernel_compat.h || true
 
-          # Ubah HANYA versi API manager dari 6 ke 5 (aman jika nama file .h berbeda)
+          # Ubah HANYA versi API manager dari 6 ke 5
           sed -i 's/KSU_VERSION_API := 6/KSU_VERSION_API := 5/g; s/API_VERSION := 6/API_VERSION := 5/g' KernelSU-Next/kernel/Makefile
           sed -i 's/#define KSU_VERSION_API 6/#define KSU_VERSION_API 5/g; s/#define KSU_API_VERSION 6/#define KSU_API_VERSION 5/g' KernelSU-Next/kernel/*.h || true
 
@@ -35,6 +35,9 @@ jobs:
           curl -LSs "https://${D1}.${P1}" -o syscall_hook_patches.sh
           chmod +x syscall_hook_patches.sh
           ./syscall_hook_patches.sh
+
+          # Perbaiki error Clang -Wvoid-pointer-to-enum-cast di mm/rmap.c
+          sed -i 's/(enum ttu_flags)arg/(enum ttu_flags)(unsigned long)arg/g' mm/rmap.c || true
 
           # Konfigurasi KernelSU-Next Manual Hook, SELinux Permissive & Anti-Bootloop GSI
           DEFCONFIG="arch/arm64/configs/exynos850-a12snsxx_defconfig"
@@ -72,7 +75,7 @@ jobs:
           export ANDROID_MAJOR_VERSION=t
           export ARCH=arm64
           make ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 exynos850-a12snsxx_defconfig
-          make -j$(nproc) ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- Image
+          make -j$(nproc) ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- KCFLAGS="-Wno-void-pointer-to-enum-cast" Image
 
       - name: Package AnyKernel3
         run: |
