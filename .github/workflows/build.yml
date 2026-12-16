@@ -25,6 +25,9 @@ jobs:
           D2="com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh"
           curl -LSs "https://${D1}.${D2}" | bash -s legacy
 
+          # Ganti pemanggilan strscpy_pad menjadi __strscpy_pad di file sumber KernelSU-Next
+          find KernelSU-Next/kernel -name "*.c" -exec sed -i 's/\bstrscpy_pad(/__strscpy_pad(/g' {} +
+
           # Ubah HANYA versi API manager dari 6 ke 5
           sed -i 's/KSU_VERSION_API := 6/KSU_VERSION_API := 5/g; s/API_VERSION := 6/API_VERSION := 5/g' KernelSU-Next/kernel/Makefile
           sed -i 's/#define KSU_VERSION_API 6/#define KSU_VERSION_API 5/g; s/#define KSU_API_VERSION 6/#define KSU_API_VERSION 5/g' KernelSU-Next/kernel/*.h || true
@@ -88,3 +91,4 @@ jobs:
         with:
           name: Project-Xed-A127F-KSUNext-v3.4.2-Working
           path: Project-Xed-A127F-KSUNext-v3.4.2-Working.zip
+          
