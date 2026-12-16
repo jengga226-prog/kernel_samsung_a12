@@ -15,44 +15,46 @@ jobs:
       - name: Install Build Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev lld llvm clang zip python3 gcc-9 g++-9 gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev lld llvm clang zip python3 gcc-9 g++-9
 
-      - name: Update KernelSU-Next to Latest Legacy
+      - name: Update KernelSU-Next to Latest Legacy (Kprobes Mode)
         run: |
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
           D1="raw.githubusercontent"
           D2="com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh"
           curl -LSs "https://${D1}.${D2}" | bash -s legacy
-          sed -i '/No hooks were defined/d' KernelSU-Next/kernel/Kbuild
           sed -i '1i #define strscpy_pad __strscpy_pad' KernelSU-Next/kernel/compat/kernel_compat.h
           sed -i 's/CONFIG_KSU_SUSFS=y/# CONFIG_KSU_SUSFS is not set/g' arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "CONFIG_KSU_MANUAL_HOOK=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
+          echo "CONFIG_KPROBES=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
+          echo "CONFIG_HAVE_KPROBES=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
+          echo "CONFIG_KPROBE_EVENTS=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
+          echo "CONFIG_KSU_KPROBE_HOOK=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
 
-      - name: Download Toolchain (Proton Clang)
+      - name: Download Official Android Toolchain (Clang r383902b + GCC 4.9)
         run: |
           G1="github"
-          G2="com/kdrag0n/proton-clang.git"
-          git clone --depth=1 "https://${G1}.${G2}" toolchain
+          git clone --depth=1 "https://${G1}.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git" gcc64
+          git clone --depth=1 "https://${G1}.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9.git" gcc32
+          git clone --depth=1 "https://${G1}.com/Crave-AOSP/android_prebuilts_clang_host_linux-x86_clang-r383902b.git" clang
 
-      - name: Run Official Build Script
+      - name: Build Kernel
         run: |
-          rm -f toolchain/bin/as toolchain/bin/ld
-          export PATH="$PWD/toolchain/bin:$PATH"
+          export PATH="$PWD/clang/bin:$PWD/gcc64/bin:$PWD/gcc32/bin:$PATH"
           export PLATFORM_VERSION=13
           export ANDROID_MAJOR_VERSION=t
           export ARCH=arm64
           make ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 exynos850-a12snsxx_defconfig
-          make -j$(nproc) ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- KCFLAGS="-Wno-error -fno-builtin-stpcpy" || make -j1 ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- KCFLAGS="-Wno-error -fno-builtin-stpcpy"
+          make -j$(nproc) ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- KCFLAGS="-Wno-error -fno-builtin-stpcpy"
 
       - name: Package AnyKernel3
         run: |
           IMAGE=$(find out arch/arm64/boot -name "Image" 2>/dev/null | head -n 1)
           cp "$IMAGE" anykernel3/
           cd anykernel3
-          zip -r9 ../Project-Xed-A127F-Updated.zip * -x .git README.md *placeholder
+          zip -r9 ../Project-Xed-A127F-KSUNext-Latest.zip * -x .git README.md *placeholder
 
       - name: Upload Flashable Zip
         uses: actions/upload-artifact@v4
         with:
-          name: Project-Xed-A127F-Updated
-          path: Project-Xed-A127F-Updated.zip
+          name: Project-Xed-A127F-KSUNext-Latest
+          path: Project-Xed-A127F-KSUNext-Latest.zip
