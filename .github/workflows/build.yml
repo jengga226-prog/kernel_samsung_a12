@@ -17,7 +17,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev lld llvm clang zip python3 gcc-9 g++-9
 
-      - name: Setup KernelSU-Next v3.x Manual Hook & Permissive SELinux
+      - name: Setup KernelSU-Next v3.x Manual Hook & Safe Permissive Cmdline
         run: |
           git checkout -- fs/ drivers/input/ security/
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
@@ -27,7 +27,6 @@ jobs:
           sed -i '1i #define strscpy_pad __strscpy_pad' KernelSU-Next/kernel/compat/kernel_compat.h
           
           # Selaraskan versi API manager dengan APK v3.4.2 (5)
-          grep -rn "API" KernelSU-Next/kernel/Kbuild || true
           sed -i 's/API_VERSION := 6/API_VERSION := 5/g; s/KSU_API_VERSION=6/KSU_API_VERSION=5/g; s/-DKSU_VERSION_API=6/-DKSU_VERSION_API=5/g' KernelSU-Next/kernel/Kbuild
 
           # Terapkan patch manual hook v3.x resmi
@@ -36,12 +35,9 @@ jobs:
           chmod +x syscall_hook_patches.sh
           ./syscall_hook_patches.sh
 
-          # Set SELinux Permissive default agar IMEI & sinyal GSI normal
-          sed -i 's/selinux_enforcing_boot = 1/selinux_enforcing_boot = 0/g' security/selinux/hooks.c
-          sed -i 's/CONFIG_SECURITY_SELINUX_BOOTPARAM_VALUE=1/CONFIG_SECURITY_SELINUX_BOOTPARAM_VALUE=0/g' arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "CONFIG_SECURITY_SELINUX_DEVELOP=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "CONFIG_SECURITY_SELINUX_BOOTPARAM=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "CONFIG_SECURITY_SELINUX_BOOTPARAM_VALUE=0" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
+          # Tambahkan parameter SELinux Permissive via CMDLINE (aman tanpa kernel panic)
+          sed -i 's/CONFIG_CMDLINE="\(.*\)"/CONFIG_CMDLINE="\1 androidboot.selinux=permissive"/g' arch/arm64/configs/exynos850-a12snsxx_defconfig
+          echo "CONFIG_CMDLINE_EXTEND=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
 
           # Konfigurasi KernelSU-Next Manual Hook (Matikan Kprobes & SUSFS lama)
           sed -i 's/CONFIG_KSU_SUSFS=y/# CONFIG_KSU_SUSFS is not set/g' arch/arm64/configs/exynos850-a12snsxx_defconfig
@@ -73,10 +69,10 @@ jobs:
         run: |
           cp arch/arm64/boot/Image anykernel3/Image
           cd anykernel3
-          zip -r9 ../Project-Xed-A127F-KSUNext-v3-Permissive.zip * -x .git README.md *placeholder
+          zip -r9 ../Project-Xed-A127F-KSUNext-v3-Final.zip * -x .git README.md *placeholder
 
       - name: Upload Flashable Zip
         uses: actions/upload-artifact@v4
         with:
-          name: Project-Xed-A127F-KSUNext-v3-Permissive
-          path: Project-Xed-A127F-KSUNext-v3-Permissive.zip
+          name: Project-Xed-A127F-KSUNext-v3-Final
+          path: Project-Xed-A127F-KSUNext-v3-Final.zip
