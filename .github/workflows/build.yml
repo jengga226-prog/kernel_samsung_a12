@@ -24,6 +24,7 @@ jobs:
           D2="com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh"
           curl -LSs "https://${D1}.${D2}" | bash -s legacy
           sed -i '1i #define strscpy_pad __strscpy_pad' KernelSU-Next/kernel/compat/kernel_compat.h
+          sed -i 's/ksu_handle_vfs_read/\/\/ ksu_handle_vfs_read/g' fs/read_write.c
           sed -i 's/CONFIG_KSU_SUSFS=y/# CONFIG_KSU_SUSFS is not set/g' arch/arm64/configs/exynos850-a12snsxx_defconfig
           echo "CONFIG_KPROBES=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
           echo "CONFIG_HAVE_KPROBES=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
