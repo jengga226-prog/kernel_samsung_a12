@@ -15,18 +15,24 @@ jobs:
       - name: Install Build Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev lld llvm clang zip python3 gcc-9 g++-9
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libelf-dev libssl-dev lld llvm clang zip unzip python3 gcc-9 g++-9
 
-      - name: Setup KernelSU-Next Latest (UAPI 7) & Manual Hook
+      - name: Extract Original Config & Setup KernelSU-Next (UAPI 7)
         run: |
-          git checkout -- fs/ drivers/input/ security/ anykernel3/
+          git checkout -- fs/ drivers/input/ security/ anykernel3/ arch/arm64/configs/
+          
+          # Ekstrak Image.zip lalu ambil defconfig asli Project-Xed
+          unzip -o Image.zip
+          chmod +x scripts/extract-ikconfig
+          ./scripts/extract-ikconfig Image > arch/arm64/configs/xed_original_defconfig
+          
           rm -rf KernelSU KernelSU-Next drivers/kernelsu
           D1="raw.githubusercontent"
           D2="com/KernelSU-Next/KernelSU-Next/dev/kernel/setup.sh"
           curl -LSs "https://${D1}.${D2}" | bash -s legacy || curl -LSs "https://${D1}.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
           sed -i '1i #define strscpy_pad __strscpy_pad' KernelSU-Next/kernel/compat/kernel_compat.h
           
-          # Pastikan UAPI version di kernel adalah 7 agar cocok dengan APK 33766-7
+          # Samakan UAPI version ke 7 agar cocok dengan APK 33766-7
           find KernelSU-Next/kernel -type f \( -name "Makefile" -o -name "Kbuild" -o -name "*.h" \) -exec sed -i 's/UAPI_VERSION := 6/UAPI_VERSION := 7/g; s/KSU_UAPI_VERSION := 6/KSU_UAPI_VERSION := 7/g; s/#define KSU_UAPI_VERSION 6/#define KSU_UAPI_VERSION 7/g; s/#define UAPI_VERSION 6/#define UAPI_VERSION 7/g' {} +
 
           # Terapkan patch manual hook v3.x resmi
@@ -35,14 +41,14 @@ jobs:
           chmod +x syscall_hook_patches.sh
           ./syscall_hook_patches.sh
 
-          # Konfigurasi KernelSU-Next Manual Hook (Matikan Kprobes & SUSFS lama)
-          sed -i 's/CONFIG_KSU_SUSFS=y/# CONFIG_KSU_SUSFS is not set/g' arch/arm64/configs/exynos850-a12snsxx_defconfig
-          sed -i 's/CONFIG_KPROBES=y/# CONFIG_KPROBES is not set/g' arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "CONFIG_KSU=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "CONFIG_KSU_MANUAL_HOOK=y" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "# CONFIG_KPROBES is not set" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "# CONFIG_KSU_KPROBES_HOOK is not set" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
-          echo "# CONFIG_KSU_KPROBE_HOOK is not set" >> arch/arm64/configs/exynos850-a12snsxx_defconfig
+          # Sesuaikan config asli: Matikan SUSFS lama & Kprobes, Aktifkan Manual Hook v3.x
+          sed -i 's/CONFIG_KSU_SUSFS=y/# CONFIG_KSU_SUSFS is not set/g' arch/arm64/configs/xed_original_defconfig
+          sed -i 's/CONFIG_KPROBES=y/# CONFIG_KPROBES is not set/g' arch/arm64/configs/xed_original_defconfig
+          echo "CONFIG_KSU=y" >> arch/arm64/configs/xed_original_defconfig
+          echo "CONFIG_KSU_MANUAL_HOOK=y" >> arch/arm64/configs/xed_original_defconfig
+          echo "# CONFIG_KPROBES is not set" >> arch/arm64/configs/xed_original_defconfig
+          echo "# CONFIG_KSU_KPROBES_HOOK is not set" >> arch/arm64/configs/xed_original_defconfig
+          echo "# CONFIG_KSU_KPROBE_HOOK is not set" >> arch/arm64/configs/xed_original_defconfig
 
       - name: Download Official Android Toolchain (LineageOS Clang + GCC 4.9)
         run: |
@@ -58,7 +64,7 @@ jobs:
           export PLATFORM_VERSION=13
           export ANDROID_MAJOR_VERSION=t
           export ARCH=arm64
-          make ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 exynos850-a12snsxx_defconfig
+          make ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 xed_original_defconfig
           make -j$(nproc) ARCH=arm64 HOSTCC=gcc-9 HOSTCXX=g++-9 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- KCFLAGS="-Wno-error -fno-builtin-stpcpy"
 
       - name: Package AnyKernel3
@@ -66,10 +72,10 @@ jobs:
           cp arch/arm64/boot/Image anykernel3/Image
           sed -i 's|^block=.*|block=auto;|g' anykernel3/anykernel.sh
           cd anykernel3
-          zip -r9 ../Project-Xed-A127F-KSUNext-UAPI7.zip * -x .git README.md *placeholder
+          zip -r9 ../Project-Xed-A127F-OriginalConfig-UAPI7.zip * -x .git README.md *placeholder
 
       - name: Upload Flashable Zip
         uses: actions/upload-artifact@v4
         with:
-          name: Project-Xed-A127F-KSUNext-UAPI7
-          path: Project-Xed-A127F-KSUNext-UAPI7.zip
+          name: Project-Xed-A127F-OriginalConfig-UAPI7
+          path: Project-Xed-A127F-OriginalConfig-UAPI7.zip
